@@ -11,6 +11,7 @@ desktop.ini
 # Editors & IDEs
 .vscode/
 .idea/
+.clangd
 *.swp
 *.swo
 *~
@@ -34,3 +35,11 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# C++ build & runtime outputs
+*.o
+*.obj
+*.exe
+*.out
+calculus_ballz
+game_record.txt
