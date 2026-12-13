@@ -103,7 +103,7 @@ Player& Player::operator+=(int exp) {
         experience -= expToNextLevel;
         ++level;
         expToNextLevel = level * 100;
-        maxBalls += 15;
+        maxBalls += 1;
     }
     return *this;
 }

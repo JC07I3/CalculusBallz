@@ -5,7 +5,6 @@
 #include "Item.h"
 
 #include <cstddef>
-#include <deque>
 #include <memory>
 #include <string>
 #include <vector>
@@ -43,13 +42,22 @@ int findItemIndexByName(const std::vector<std::unique_ptr<T>>& container,
     return -1;
 }
 
-// ==================== 2D 物理彈珠、粒子與 UI 結構 ====================
+// ==================== 2D 物理彈珠、場上球數道具、粒子與 UI 結構 ====================
 
 struct Ball {
     float x;
     float y;
     float vx;
     float vy;
+    bool active;
+    bool isDx; // true 表示為微分子彈，命中方塊直接秒殺
+};
+
+struct BallPickup {
+    float x;
+    float y;
+    int gridCol;
+    int distanceToLine;
     bool active;
 };
 
@@ -77,18 +85,18 @@ struct UiRect {
 enum class GamePhase {
     AIMING,         // 等待玩家拖曳瞄準或使用道具
     SHOOTING,       // 彈珠連發與物理反彈進行中
-    AD_PLAYING,     // 播放模擬廣告倒數（dx 秒殺或復活）
+    AD_PLAYING,     // 播放模擬廣告倒數（補充 dx 子彈或復活）
     REVIVE_PROMPT,  // 壓線陣亡，詢問是否看廣告復活
-    GAME_OVER       // 結算畫面（通關勝利或挑戰失敗）
+    GAME_OVER       // 結算畫面（挑戰結束）
 };
 
 enum class AdPurpose {
     NONE,
-    DX_KILL,
+    REFILL_DX,
     REVIVE
 };
 
-// ==================== Game 遊戲主控類別（Win32 GDI 雙緩衝引擎） ====================
+// ==================== Game 遊戲主控類別（無盡波次 Win32 GDI 引擎） ====================
 
 class Game {
 public:
@@ -98,12 +106,13 @@ public:
 private:
     Player player;
     std::vector<Enemy> enemies;
+    std::vector<BallPickup> pickups;
     std::vector<std::unique_ptr<Item>> items;
-    std::size_t currentEnemyIndex;
+    int waveNumber;
     int turnCount;
     int defeatedBlocks;
     int reviveCount;
-    bool victory;
+    std::string statusAlert;
     std::string recordFilePath;
 
     // 遊戲狀態機與物理引擎狀態
@@ -113,8 +122,9 @@ private:
     int adTotalFrames;
     std::string adTitleText;
 
-    int selectedBalls;
-    int ballsToSpawn;
+    bool dxArmed;
+    int normalBallsToSpawn;
+    int dxBallsToSpawn;
     int spawnCooldown;
     bool speedBoost2x;
 
@@ -132,16 +142,11 @@ private:
 
     std::vector<Ball> balls;
     std::vector<Particle> particles;
-    std::deque<std::string> battleLogs;
     std::vector<std::string> historyRecords;
 
     // 互動按鈕區域
-    UiRect btnMinus10;
-    UiRect btnMinus1;
-    UiRect btnPlus1;
-    UiRect btnPlus10;
-    UiRect btnMaxBalls;
-    UiRect btnDxItem;
+    UiRect btnWatchDxAd;
+    UiRect btnArmDx;
     UiRect btnBallPackItem;
     UiRect btnSpeedToggle;
     UiRect btnRestart;
@@ -151,23 +156,28 @@ private:
 
     void initLevel();
     void initButtonLayout();
+    void spawnTopWave();
+    Enemy createRandomCalculusEnemy(int wave, int gridCol) const;
     void syncEnemyBounds(Enemy& enemy);
+    void syncPickupBounds(BallPickup& pickup);
+    DxItem* getDxItem() const;
+
     void loadHistory();
     void saveRecord();
-    void addLog(const std::string& msg);
 
     // 透過 Character 基底類別參考統一呼叫 attack()，展現動態多型
     void executeAttack(Character& attacker, Character& defender);
 
-    void adjustSelectedBalls(int delta);
     void startShooting();
-    void useItemByName(const std::string& itemName);
+    void startWatchDxAd();
+    void toggleArmDx();
+    void useBallPack();
     void completeAdReward();
-    void onEnemyDefeated(const Enemy& enemy, bool exactShot);
+    void advanceBoardAndSpawn();
     void finishShootingTurn();
 
     void stepPhysics();
-    void updateBallSubstep(Ball& ball, Enemy* target);
+    void updateBallSubstep(Ball& ball);
     void spawnParticles(float x, float y, int count, COLORREF color);
     void updateParticles();
 
@@ -189,7 +199,6 @@ public:
     void onMouseDown(int x, int y);
     void onMouseMove(int x, int y);
     void onMouseUp(int x, int y);
-    void onMouseWheel(int delta);
     void onRightClick();
 };
 

@@ -29,30 +29,37 @@ const std::string& Item::getLastUseMessage() const {
 
 // ==================== DxItem 實作 ====================
 
-DxItem::DxItem(int quantity)
-    : Item("dx 秒殺",
-           "看廣告施展 d/dx(常數)=0 奧義，秒殺當前目標方塊",
-           quantity) {}
+DxItem::DxItem(int initialBullets)
+    : Item("dx 微分子彈",
+           "看廣告補充 1 顆 dx 子彈，裝填後下次射擊一次全部發射，命中方塊直接秒殺",
+           initialBullets) {}
+
+void DxItem::addBullet(int count) {
+    if (count > 0) {
+        quantity += count;
+    }
+}
+
+int DxItem::consumeAllBullets() {
+    int count = quantity;
+    quantity = 0;
+    return count;
+}
 
 bool DxItem::requiresAd() const {
     return true;
 }
 
 bool DxItem::consumesTurn() const {
-    return true;
+    return false;
 }
 
 void DxItem::use(Player& player, Enemy& target) {
-    if (isDepleted()) {
-        throw std::runtime_error("道具「" + name + "」已耗盡，無法繼續使用！");
-    }
     if (!target.isAlive()) {
-        throw std::runtime_error("目前目標方塊已被擊破，無須使用「" + name + "」。");
+        return;
     }
-
-    --quantity;
     target.takeDamage(target.getHealth());
-    lastUseMessage = player.getName() + " 施展「dx 秒殺」：d/dx(C)=0，目標血量歸零！";
+    lastUseMessage = player.getName() + " 的 dx 微分子彈命中！d/dx(C)=0 秒殺方塊！";
 }
 
 // ==================== BallPackItem 實作 ====================
@@ -61,7 +68,7 @@ BallPackItem::BallPackItem(int quantity, int bonusBalls)
     : Item("彈珠補充包",
            "持有彈珠上限 +" + std::to_string(bonusBalls) + " 顆（不耗回合）",
            quantity),
-      bonusBalls(bonusBalls > 0 ? bonusBalls : 25) {}
+      bonusBalls(bonusBalls > 0 ? bonusBalls : 3) {}
 
 int BallPackItem::getBonusBalls() const {
     return bonusBalls;
@@ -83,5 +90,5 @@ void BallPackItem::use(Player& player, Enemy& /*target*/) {
     --quantity;
     player.addBallCapacity(bonusBalls);
     lastUseMessage = "開啟「彈珠補充包」成功！彈珠上限 +" + std::to_string(bonusBalls) +
-                     "（目前上限 " + std::to_string(player.getMaxBalls()) + " 顆）";
+                     "（目前 " + std::to_string(player.getMaxBalls()) + " 顆）";
 }

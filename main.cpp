@@ -89,14 +89,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             }
             return 0;
 
-        case WM_MOUSEWHEEL:
-            if (g_game) {
-                int delta = GET_WHEEL_DELTA_WPARAM(wParam);
-                g_game->onMouseWheel(delta);
-                InvalidateRect(hwnd, nullptr, FALSE);
-            }
-            return 0;
-
         case WM_DESTROY:
             KillTimer(hwnd, TIMER_ID);
             PostQuitMessage(0);

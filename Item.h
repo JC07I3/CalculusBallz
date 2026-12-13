@@ -20,7 +20,7 @@ public:
     const std::string& getName() const;
     const std::string& getDescription() const;
     int getQuantity() const;
-    bool isDepleted() const;
+    virtual bool isDepleted() const;
     const std::string& getLastUseMessage() const;
 
     // 判斷使用此道具是否需要播放看廣告動畫、以及是否消耗當前回合
@@ -31,10 +31,13 @@ public:
     virtual void use(Player& player, Enemy& target) = 0;
 };
 
-// 「dx 秒殺（看廣告使用）」：對應常數微分為 0 的概念，看廣告後直接秒殺當前目標方塊
+// 「dx 微分子彈」：看廣告可補充 +1 顆微分子彈；發射時一次射出全部庫存，命中方塊直接秒殺
 class DxItem : public Item {
 public:
-    explicit DxItem(int quantity = 1);
+    explicit DxItem(int initialBullets = 0);
+
+    void addBullet(int count = 1);
+    int consumeAllBullets();
 
     bool requiresAd() const override;
     bool consumesTurn() const override;
@@ -47,7 +50,7 @@ private:
     int bonusBalls;
 
 public:
-    explicit BallPackItem(int quantity = 2, int bonusBalls = 25);
+    explicit BallPackItem(int quantity = 2, int bonusBalls = 3);
 
     int getBonusBalls() const;
     bool requiresAd() const override;
