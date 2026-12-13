@@ -1,4 +1,4 @@
-#include "Character.h"
+﻿#include "Character.h"
 
 #include <algorithm>
 #include <cmath>
@@ -89,8 +89,6 @@ void Player::attack(Character& target) {
     if (pendingBallsToFire <= 0) {
         throw std::runtime_error("尚未設定欲發射的彈珠數量，無法發動攻擊！");
     }
-    std::cout << "\n>>> [" << name << "] 鎖定目標，一口氣發射了 "
-              << pendingBallsToFire << " 顆彈珠！\n";
     target.takeDamage(pendingBallsToFire);
     pendingBallsToFire = 0;
 }
@@ -100,18 +98,12 @@ Player& Player::operator+=(int exp) {
         return *this;
     }
     experience += exp;
-    std::cout << "[經驗值] 獲得 +" << exp << " EXP！（目前累計："
-              << experience << "/" << expToNextLevel << "）\n";
 
     while (experience >= expToNextLevel) {
         experience -= expToNextLevel;
         ++level;
         expToNextLevel = level * 100;
-        const int bonusBalls = 15;
-        maxBalls += bonusBalls;
-        std::cout << "★ 升級啦！等級提升至 Lv." << level
-                  << "！彈珠持有上限永久提升 +" << bonusBalls
-                  << " 顆（目前上限：" << maxBalls << " 顆）！\n";
+        maxBalls += 15;
     }
     return *this;
 }
@@ -123,13 +115,22 @@ Enemy::Enemy(const std::string& name,
              int trueHp,
              int distanceToLine,
              int expReward,
-             const std::string& explanation)
+             const std::string& explanation,
+             int gridCol,
+             int colSpan)
     : Character(name, trueHp),
       formula(formula),
       explanation(explanation),
       maxHealth(trueHp > 0 ? trueHp : 1),
       distanceToLine(distanceToLine > 0 ? distanceToLine : 1),
-      expReward(expReward > 0 ? expReward : 50) {}
+      expReward(expReward > 0 ? expReward : 50),
+      gridCol(gridCol),
+      colSpan(colSpan > 0 ? colSpan : 1),
+      x(0.0f),
+      y(0.0f),
+      width(100.0f),
+      height(70.0f),
+      hitFlashFrames(0) {}
 
 const std::string& Enemy::getFormula() const {
     return formula;
@@ -158,6 +159,51 @@ double Enemy::getHealthRatio() const {
     return static_cast<double>(health) / static_cast<double>(maxHealth);
 }
 
+int Enemy::getGridCol() const {
+    return gridCol;
+}
+
+int Enemy::getColSpan() const {
+    return colSpan;
+}
+
+float Enemy::getX() const {
+    return x;
+}
+
+float Enemy::getY() const {
+    return y;
+}
+
+float Enemy::getWidth() const {
+    return width;
+}
+
+float Enemy::getHeight() const {
+    return height;
+}
+
+int Enemy::getHitFlashFrames() const {
+    return hitFlashFrames;
+}
+
+void Enemy::setBounds(float newX, float newY, float newW, float newH) {
+    x = newX;
+    y = newY;
+    width = newW;
+    height = newH;
+}
+
+void Enemy::triggerHitFlash(int frames) {
+    hitFlashFrames = frames;
+}
+
+void Enemy::tickHitFlash() {
+    if (hitFlashFrames > 0) {
+        --hitFlashFrames;
+    }
+}
+
 void Enemy::advance() {
     if (distanceToLine > 0) {
         --distanceToLine;
@@ -169,9 +215,6 @@ bool Enemy::hasReachedDangerLine() const {
 }
 
 void Enemy::attack(Character& target) {
-    std::cout << "\n!!! [警報] 微積分方塊「" << name
-              << "」已壓到底部警戒線，釋放無限大微積分衝擊波！\n";
-    std::cout << "!!! [" << target.getName() << "] 遭到瞬間秒殺！\n";
     target.takeDamage(target.getHealth());
 }
 
@@ -180,21 +223,14 @@ std::ostream& operator<<(std::ostream& os, const Enemy& enemy) {
     const double ratio = enemy.getHealthRatio();
     int filled = static_cast<int>(std::round(ratio * barWidth));
     if (enemy.isAlive() && filled == 0) {
-        filled = 1; // 方塊尚未歸零時，至少保留 1 格顯示，避免誤判為已死亡
+        filled = 1;
     }
     filled = std::max(0, std::min(filled, barWidth));
 
     std::string hpBar(static_cast<std::size_t>(filled), '#');
     hpBar.append(static_cast<std::size_t>(barWidth - filled), '-');
 
-    os << "+--------------------------------------------------------------+\n";
-    os << "| 目標方塊：" << enemy.name << "\n";
-    os << "| 微積分算式：" << enemy.formula << "\n";
-    os << "| 剩餘血量比例：[" << hpBar << "] (隱藏數值，請心算推導)\n";
-    os << "| 距離底部警戒線：剩餘 " << enemy.distanceToLine << " 格";
-    if (enemy.distanceToLine == 1) {
-        os << "  << 危險！下回合未擊破將壓線秒殺 >>";
-    }
-    os << "\n+--------------------------------------------------------------+";
+    os << enemy.name << " | " << enemy.formula
+       << " | [" << hpBar << "] | 距離警戒線: " << enemy.distanceToLine << " 格";
     return os;
 }

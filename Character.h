@@ -1,4 +1,4 @@
-#ifndef CHARACTER_H
+﻿#ifndef CHARACTER_H
 #define CHARACTER_H
 
 #include <iostream>
@@ -55,7 +55,7 @@ public:
     Player& operator+=(int exp);
 };
 
-// 敵人類別（公開繼承自 Character）：代表逐步逼近的微積分算式方塊
+// 敵人類別（公開繼承自 Character）：代表逐步逼近的微積分算式方塊（含 2D 視窗座標與格位）
 class Enemy : public Character {
 private:
     std::string formula;
@@ -64,13 +64,24 @@ private:
     int distanceToLine;
     int expReward;
 
+    // 2D 物理碰撞矩形與視覺特效狀態
+    int gridCol;
+    int colSpan;
+    float x;
+    float y;
+    float width;
+    float height;
+    int hitFlashFrames;
+
 public:
     Enemy(const std::string& name,
           const std::string& formula,
           int trueHp,
           int distanceToLine,
           int expReward,
-          const std::string& explanation);
+          const std::string& explanation,
+          int gridCol = 0,
+          int colSpan = 2);
 
     const std::string& getFormula() const;
     const std::string& getExplanation() const;
@@ -78,6 +89,18 @@ public:
     int getDistanceToLine() const;
     int getExpReward() const;
     double getHealthRatio() const;
+
+    int getGridCol() const;
+    int getColSpan() const;
+    float getX() const;
+    float getY() const;
+    float getWidth() const;
+    float getHeight() const;
+    int getHitFlashFrames() const;
+
+    void setBounds(float newX, float newY, float newW, float newH);
+    void triggerHitFlash(int frames = 6);
+    void tickHitFlash();
 
     void advance();
     bool hasReachedDangerLine() const;

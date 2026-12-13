@@ -1,4 +1,4 @@
-#ifndef ITEM_H
+﻿#ifndef ITEM_H
 #define ITEM_H
 
 #include "Character.h"
@@ -11,6 +11,7 @@ protected:
     std::string name;
     std::string description;
     int quantity;
+    std::string lastUseMessage;
 
 public:
     Item(const std::string& name, const std::string& description, int quantity);
@@ -20,15 +21,14 @@ public:
     const std::string& getDescription() const;
     int getQuantity() const;
     bool isDepleted() const;
+    const std::string& getLastUseMessage() const;
 
-    // 判斷使用此道具是否會消耗當前回合
+    // 判斷使用此道具是否需要播放看廣告動畫、以及是否消耗當前回合
+    virtual bool requiresAd() const = 0;
     virtual bool consumesTurn() const = 0;
 
     // 純虛擬函式：供衍生道具實作專屬效果（展現多型）
     virtual void use(Player& player, Enemy& target) = 0;
-
-    // 共用輔助函式：純文字模擬播放廣告倒數
-    static void playAdCountdown(const std::string& adTitle, int seconds = 3);
 };
 
 // 「dx 秒殺（看廣告使用）」：對應常數微分為 0 的概念，看廣告後直接秒殺當前目標方塊
@@ -36,6 +36,7 @@ class DxItem : public Item {
 public:
     explicit DxItem(int quantity = 1);
 
+    bool requiresAd() const override;
     bool consumesTurn() const override;
     void use(Player& player, Enemy& target) override;
 };
@@ -49,6 +50,7 @@ public:
     explicit BallPackItem(int quantity = 2, int bonusBalls = 25);
 
     int getBonusBalls() const;
+    bool requiresAd() const override;
     bool consumesTurn() const override;
     void use(Player& player, Enemy& target) override;
 };
