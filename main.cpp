@@ -119,7 +119,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     AdjustWindowRect(&wr, style, FALSE);
 
-    g_game = std::make_unique<Game>("JC07I3");
+    g_game = std::make_unique<Game>();
 
     std::wstring windowTitle = utf8ToWide("CalculusBallz - 微積分彈珠打磚塊");
     HWND hwnd = CreateWindowExW(

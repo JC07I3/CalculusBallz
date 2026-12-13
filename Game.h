@@ -50,7 +50,7 @@ struct Ball {
     float vx;
     float vy;
     bool active;
-    bool isDx; // true 表示為微分子彈，命中方塊直接秒殺
+    bool isDx; // true 表示為微分子彈，命中方塊執行真實 d/dx 微分
 };
 
 struct BallPickup {
@@ -83,17 +83,10 @@ struct UiRect {
 };
 
 enum class GamePhase {
-    AIMING,         // 等待玩家拖曳瞄準或使用道具
-    SHOOTING,       // 彈珠連發與物理反彈進行中
-    AD_PLAYING,     // 播放模擬廣告倒數（補充 dx 子彈或復活）
-    REVIVE_PROMPT,  // 壓線陣亡，詢問是否看廣告復活
-    GAME_OVER       // 結算畫面（挑戰結束）
-};
-
-enum class AdPurpose {
-    NONE,
-    REFILL_DX,
-    REVIVE
+    AIMING,      // 等待玩家拖曳瞄準
+    SHOOTING,    // 彈珠連發與物理反彈進行中
+    AD_PLAYING,  // 播放模擬廣告倒數（補充 dx 子彈）
+    GAME_OVER    // 結算畫面
 };
 
 // ==================== Game 遊戲主控類別（無盡波次 Win32 GDI 引擎） ====================
@@ -109,18 +102,13 @@ private:
     std::vector<BallPickup> pickups;
     std::vector<std::unique_ptr<Item>> items;
     int waveNumber;
-    int turnCount;
     int defeatedBlocks;
-    int reviveCount;
-    std::string statusAlert;
     std::string recordFilePath;
 
     // 遊戲狀態機與物理引擎狀態
     GamePhase phase;
-    AdPurpose pendingAdPurpose;
     int adFramesRemaining;
     int adTotalFrames;
-    std::string adTitleText;
 
     bool dxArmed;
     int normalBallsToSpawn;
@@ -147,11 +135,8 @@ private:
     // 互動按鈕區域
     UiRect btnWatchDxAd;
     UiRect btnArmDx;
-    UiRect btnBallPackItem;
     UiRect btnSpeedToggle;
     UiRect btnRestart;
-    UiRect btnReviveYes;
-    UiRect btnReviveNo;
     UiRect btnGameOverRestart;
 
     void initLevel();
@@ -171,7 +156,6 @@ private:
     void startShooting();
     void startWatchDxAd();
     void toggleArmDx();
-    void useBallPack();
     void completeAdReward();
     void advanceBoardAndSpawn();
     void finishShootingTurn();
@@ -190,8 +174,7 @@ private:
                     COLORREF bgColor, COLORREF borderColor, bool enabled = true) const;
 
 public:
-    explicit Game(const std::string& playerName,
-                  const std::string& recordFile = "game_record.txt");
+    explicit Game(const std::string& recordFile = "game_record.txt");
 
     void updateFrame();
     void render(HDC hdc) const;
