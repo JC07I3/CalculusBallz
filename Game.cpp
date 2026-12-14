@@ -6,6 +6,10 @@
 #include <fstream>
 #include <stdexcept>
 
+using std::min;
+using std::max;
+#include <gdiplus.h>
+
 namespace {
 constexpr int PLAY_LEFT = 16;
 constexpr int PLAY_TOP = 16;
@@ -134,8 +138,10 @@ Game::Game(const std::string& recordFile)
       defeatedBlocks(0),
       recordFilePath(recordFile),
       phase(GamePhase::AIMING),
-      adFramesRemaining(0),
-      adTotalFrames(180),
+      adStartTick(0),
+      adDurationMs(10000),
+      adElapsedMs(0),
+      currentAdIndex(0),
       dxArmed(false),
       normalBallsToSpawn(0),
       dxBallsToSpawn(0),
@@ -153,8 +159,27 @@ Game::Game(const std::string& recordFile)
       mouseY(0) {
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
     initButtonLayout();
+    loadAdImages();
     loadHistory();
     initLevel();
+}
+
+Game::~Game() = default;
+
+void Game::loadAdImages() {
+    adImages.clear();
+    const wchar_t* paths[4] = {
+        L"Picture\\Ad1.png",
+        L"Picture\\Ad2.png",
+        L"Picture\\Ad3.png",
+        L"Picture\\Ad4.png"
+    };
+    for (int i = 0; i < 4; ++i) {
+        std::unique_ptr<Gdiplus::Image> img(Gdiplus::Image::FromFile(paths[i]));
+        if (img && img->GetLastStatus() == Gdiplus::Ok) {
+            adImages.push_back(std::move(img));
+        }
+    }
 }
 
 void Game::initButtonLayout() {
@@ -381,8 +406,9 @@ void Game::startWatchDxAd() {
     if (phase != GamePhase::AIMING) {
         return;
     }
-    adTotalFrames = 180;
-    adFramesRemaining = adTotalFrames;
+    adDurationMs = 10000; // 真實系統時間 10 秒
+    adStartTick = GetTickCount();
+    adElapsedMs = 0;
     phase = GamePhase::AD_PLAYING;
 }
 
@@ -405,6 +431,9 @@ void Game::completeAdReward() {
     DxItem* dx = getDxItem();
     if (dx != nullptr) {
         dx->addBullet(1);
+    }
+    if (!adImages.empty()) {
+        currentAdIndex = (currentAdIndex + 1) % static_cast<int>(adImages.size());
     }
     phase = GamePhase::AIMING;
 }
@@ -470,8 +499,8 @@ void Game::updateFrame() {
     }
 
     if (phase == GamePhase::AD_PLAYING) {
-        --adFramesRemaining;
-        if (adFramesRemaining <= 0) {
+        adElapsedMs = GetTickCount() - adStartTick;
+        if (adElapsedMs >= adDurationMs) {
             completeAdReward();
         }
         return;
@@ -1042,22 +1071,59 @@ void Game::renderSidePanel(HDC hdc) const {
 
 void Game::renderOverlay(HDC hdc) const {
     if (phase == GamePhase::AD_PLAYING) {
-        fillRoundRect(hdc, PLAY_LEFT + 40, 240, PLAY_W - 80, 190, 14,
+        const int cardX = PLAY_LEFT + 24;
+        const int cardY = 104;
+        const int cardW = PLAY_W - 48;
+        const int cardH = 480;
+        fillRoundRect(hdc, cardX, cardY, cardW, cardH, 14,
                       RGB(22, 28, 44), RGB(110, 215, 255), 2);
-        drawTextUtf8(hdc, "模擬廣告播放中...", {PLAY_LEFT + 60, 260, PLAY_RIGHT - 60, 294},
-                     RGB(255, 225, 115), 20, true, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
-        int secLeft = (adFramesRemaining + 59) / 60;
+        drawTextUtf8(hdc, "廣告播放中", {cardX + 16, cardY + 12, cardX + cardW - 16, cardY + 42},
+                     RGB(255, 225, 115), 18, true, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+        const int imgBoxX = cardX + 20;
+        const int imgBoxY = cardY + 48;
+        const int imgBoxW = cardW - 40;
+        const int imgBoxH = 340;
+        fillRoundRect(hdc, imgBoxX, imgBoxY, imgBoxW, imgBoxH, 8,
+                      RGB(12, 16, 26), RGB(55, 72, 102), 1);
+
+        if (!adImages.empty()) {
+            const std::size_t idx = static_cast<std::size_t>(currentAdIndex) % adImages.size();
+            Gdiplus::Image* img = adImages[idx].get();
+            if (img != nullptr && img->GetWidth() > 0 && img->GetHeight() > 0) {
+                const float iw = static_cast<float>(img->GetWidth());
+                const float ih = static_cast<float>(img->GetHeight());
+                const float maxW = static_cast<float>(imgBoxW - 12);
+                const float maxH = static_cast<float>(imgBoxH - 12);
+                const float scale = std::min(maxW / iw, maxH / ih);
+                const float drawW = iw * scale;
+                const float drawH = ih * scale;
+                const float drawX = static_cast<float>(imgBoxX) + (static_cast<float>(imgBoxW) - drawW) * 0.5f;
+                const float drawY = static_cast<float>(imgBoxY) + (static_cast<float>(imgBoxH) - drawH) * 0.5f;
+
+                Gdiplus::Graphics graphics(hdc);
+                graphics.SetInterpolationMode(Gdiplus::InterpolationModeBilinear);
+                graphics.DrawImage(img, drawX, drawY, drawW, drawH);
+            }
+        } else {
+            drawTextUtf8(hdc, "找不到 Picture\\Ad1.png ~ Ad4.png",
+                         {imgBoxX, imgBoxY, imgBoxX + imgBoxW, imgBoxY + imgBoxH},
+                         RGB(170, 185, 210), 14, false, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        }
+
+        DWORD remainingMs = (adElapsedMs < adDurationMs) ? (adDurationMs - adElapsedMs) : 0;
+        int secLeft = static_cast<int>((remainingMs + 999) / 1000);
         drawTextUtf8(hdc, "倒數 " + std::to_string(secLeft) + " 秒",
-                     {PLAY_LEFT + 60, 308, PLAY_RIGHT - 60, 340},
+                     {cardX + 20, cardY + 398, cardX + cardW - 20, cardY + 428},
                      RGB(150, 230, 255), 16, true, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
-        float prog = 1.0f - static_cast<float>(adFramesRemaining) / static_cast<float>(adTotalFrames);
+        float prog = static_cast<float>(adElapsedMs) / static_cast<float>(adDurationMs);
         prog = clampValue(prog, 0.0f, 1.0f);
-        int bw = PLAY_W - 160;
-        fillRoundRect(hdc, PLAY_LEFT + 80, 362, bw, 16, 8, RGB(12, 16, 26), RGB(80, 120, 180), 1);
+        int bw = cardW - 80;
+        fillRoundRect(hdc, cardX + 40, cardY + 438, bw, 16, 8, RGB(12, 16, 26), RGB(80, 120, 180), 1);
         int fw = clampValue(static_cast<int>(prog * bw), 4, bw);
-        fillRoundRect(hdc, PLAY_LEFT + 80, 362, fw, 16, 8, RGB(85, 225, 165), RGB(85, 225, 165), 1);
+        fillRoundRect(hdc, cardX + 40, cardY + 438, fw, 16, 8, RGB(85, 225, 165), RGB(85, 225, 165), 1);
         return;
     }
 

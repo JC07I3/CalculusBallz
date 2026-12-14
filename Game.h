@@ -16,6 +16,10 @@
 #include <windows.h>
 #endif
 
+namespace Gdiplus {
+class Image;
+}
+
 // ==================== 通用樣板函式（Template） ====================
 
 // 樣板函式 1：將任意可比較型別的數值限制在 [minVal, maxVal] 區間內
@@ -107,8 +111,11 @@ private:
 
     // 遊戲狀態機與物理引擎狀態
     GamePhase phase;
-    int adFramesRemaining;
-    int adTotalFrames;
+    DWORD adStartTick;
+    DWORD adDurationMs;
+    DWORD adElapsedMs;
+    int currentAdIndex;
+    std::vector<std::unique_ptr<Gdiplus::Image>> adImages;
 
     bool dxArmed;
     int normalBallsToSpawn;
@@ -141,6 +148,7 @@ private:
 
     void initLevel();
     void initButtonLayout();
+    void loadAdImages();
     void spawnTopWave();
     Enemy createRandomCalculusEnemy(int wave, int gridCol) const;
     void syncEnemyBounds(Enemy& enemy);
@@ -175,6 +183,7 @@ private:
 
 public:
     explicit Game(const std::string& recordFile = "game_record.txt");
+    ~Game();
 
     void updateFrame();
     void render(HDC hdc) const;

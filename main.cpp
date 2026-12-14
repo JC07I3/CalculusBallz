@@ -1,8 +1,13 @@
 ﻿#include "Game.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <windowsx.h>
+
+using std::min;
+using std::max;
+#include <gdiplus.h>
 
 namespace {
 std::unique_ptr<Game> g_game;
@@ -119,6 +124,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     AdjustWindowRect(&wr, style, FALSE);
 
+    Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+    ULONG_PTR gdiplusToken = 0;
+    Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, nullptr);
+
     g_game = std::make_unique<Game>();
 
     std::wstring windowTitle = utf8ToWide("CalculusBallz - 微積分彈珠打磚塊");
@@ -145,5 +154,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     }
 
     g_game.reset();
+    Gdiplus::GdiplusShutdown(gdiplusToken);
     return static_cast<int>(msg.wParam);
 }

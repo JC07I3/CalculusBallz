@@ -18,7 +18,7 @@
 | :--- | :--- |
 | **作業系統** | Windows 10 / 11（使用 Win32 API 與 GDI 繪圖） |
 | **C++ 編譯器** | 支援 **C++17** 的 MinGW / MinGW-w64 `g++`（已於 MinGW GCC 6.3.0 驗證通過） |
-| **相依函式庫** | Windows 內建 `gdi32`（編譯時需加上 `-mwindows -lgdi32`，無須額外安裝第三方套件） |
+| **相依函式庫** | Windows 內建 `gdi32` 與 `gdiplus`（編譯時需加上 `-mwindows -lgdi32 -lgdiplus`，無須額外安裝第三方套件） |
 | **檔案編碼** | UTF-8 with BOM（已於專案設定鎖定，避免 Windows Big5 環境產生中文與數學符號亂碼） |
 | **選用工具** | Git、Visual Studio Code（含 Microsoft C/C++ 擴充套件） |
 
@@ -48,12 +48,12 @@ cd CalculusBallz
 本專案採用多檔案分離編譯架構，請在專案根目錄執行以下指令進行編譯：
 
 ```powershell
-g++ -std=c++17 -Wall -Wextra -finput-charset=UTF-8 -fexec-charset=UTF-8 main.cpp Character.cpp Item.cpp Game.cpp -o calculus_ballz.exe -mwindows -lgdi32
+g++ -std=c++17 -Wall -Wextra -finput-charset=UTF-8 -fexec-charset=UTF-8 main.cpp Character.cpp Item.cpp Game.cpp -o calculus_ballz.exe -mwindows -lgdi32 -lgdiplus
 ```
 
 - `-std=c++17`：啟用 C++17 標準。
 - `-finput-charset=UTF-8 -fexec-charset=UTF-8`：確保 Windows 中文與 Unicode 數學符號正常編譯。
-- `-mwindows -lgdi32`：連結 Win32 視窗子系統與 GDI 繪圖函式庫。
+- `-mwindows -lgdi32 -lgdiplus`：連結 Win32 視窗子系統、GDI 與 GDI+（用於載入 `Picture\Ad1.png ~ Ad4.png`）。
 
 > **使用 VS Code 的快速方式**：開啟資料夾後，直接按 `Ctrl + Shift + B` 即可自動編譯，或按 `F5` 直接編譯並啟動遊戲。
 
@@ -69,7 +69,7 @@ g++ -std=c++17 -Wall -Wextra -finput-charset=UTF-8 -fexec-charset=UTF-8 main.cpp
 
 - **瞄準與發射**：在左側遊戲區按住**滑鼠左鍵拖曳**即可顯示反彈虛線預覽，放開左鍵即全數發射所有持有彈珠；按**右鍵**可取消瞄準。
 - **dx 微分子彈**：
-  - 點擊右側「**看廣告獲得 +1 dx**」等待 3 秒倒數即可補充 1 顆 `dx`（不推進波次）。
+  - 點擊右側「**看廣告獲得 +1 dx**」等待 10 秒廣告（依序顯示 `Picture\Ad1.png ~ Ad4.png`）即可補充 1 顆 `dx`（不推進波次）。
   - 點擊「**裝填 dx 微分子彈**」後，下次射擊會一次射出所有庫存的粉紫色 `dx` 子彈。
 - **速度切換 / 重開**：右下角可切換 `1x / 2x` 飛行速度或點擊「**重新開始**」。
 - **戰績紀錄**：每局結束後會自動將通關波次寫入同目錄下的 `game_record.txt` 並顯示於右側「歷史戰績」。
